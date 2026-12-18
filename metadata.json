@@ -1,0 +1,6 @@
+{
+  "name": "Chirchiq Profil",
+  "description": "Chirchiq Profil — profillar va aksessuarlar buyurtma ilovasi, viloyatlar kesimida reyslar va Telegram/server integratsiyasi",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

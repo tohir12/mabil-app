@@ -1,0 +1,302 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidEmailId(email) {
+      return email is string && email.size() >= 5 && email.size() <= 128 &&
+        email.matches('^[a-zA-Z0-9._%+\\-]+@[a-zA-Z0-9.\\-]+\\.[a-zA-Z]{2,}$');
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn() &&
+        request.auth.token.email_verified == true &&
+        request.auth.token.email == 'zowox38@gmail.com';
+    }
+
+    function isAdmin() {
+      return isSuperAdmin() ||
+        (isSignedIn() &&
+          request.auth.token.email_verified == true &&
+          request.auth.token.email != null &&
+          exists(/databases/$(database)/documents/admin_emails/$(request.auth.token.email)));
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 128 &&
+        (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 30)) &&
+        (!('defaultRegionId' in data) || (data.defaultRegionId is string && data.defaultRegionId.size() <= 64)) &&
+        (!('defaultDistrict' in data) || (data.defaultDistrict is string && data.defaultDistrict.size() <= 100)) &&
+        (!('defaultAddress' in data) || (data.defaultAddress is string && data.defaultAddress.size() <= 250)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProduct(data) {
+      return data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.category in ['PROFILE', 'ACCESSORY'] &&
+        data.subCategory is string && data.subCategory.size() >= 1 && data.subCategory.size() <= 60 &&
+        data.sku is string && data.sku.size() >= 1 && data.sku.size() <= 40 &&
+        data.unit is string && data.unit.size() >= 1 && data.unit.size() <= 30 &&
+        data.priceUzs is int && data.priceUzs >= 0 && data.priceUzs <= 1000000000 &&
+        data.specs is string && data.specs.size() <= 200 &&
+        data.description is string && data.description.size() <= 600 &&
+        data.imageKey is string && data.imageKey.size() >= 1 && data.imageKey.size() <= 60 &&
+        (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 600)) &&
+        data.inStock is bool &&
+        data.sortOrder is int && data.sortOrder >= 0 && data.sortOrder <= 100000 &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOrder(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.receiptNumber is string && data.receiptNumber.size() >= 3 && data.receiptNumber.size() <= 40 &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+        data.customerPhone is string && data.customerPhone.size() >= 5 && data.customerPhone.size() <= 30 &&
+        data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 128 &&
+        data.regionId is string && data.regionId.size() >= 1 && data.regionId.size() <= 64 &&
+        data.regionName is string && data.regionName.size() >= 1 && data.regionName.size() <= 100 &&
+        data.district is string && data.district.size() >= 1 && data.district.size() <= 100 &&
+        (!('customLocation' in data) || (data.customLocation is string && data.customLocation.size() <= 200)) &&
+        (!('addressNote' in data) || (data.addressNote is string && data.addressNote.size() <= 300)) &&
+        data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 4000 &&
+        data.items is list && data.items.size() >= 1 && data.items.size() <= 50 && data.items[0] is map &&
+        data.totalAmount is int && data.totalAmount >= 0 && data.totalAmount <= 100000000000 &&
+        data.totalQuantity is int && data.totalQuantity >= 1 && data.totalQuantity <= 1000000 &&
+        data.status in ['PENDING', 'CONFIRMED', 'DISPATCHED', 'DELIVERED', 'CANCELLED'] &&
+        (!('tripId' in data) || (data.tripId is string && data.tripId.size() <= 128)) &&
+        (!('tripDate' in data) || (data.tripDate is string && data.tripDate.size() <= 40)) &&
+        (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 300)) &&
+        data.serverSynced is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidRegionMessage(data) {
+      return data.regionId is string && data.regionId.size() >= 1 && data.regionId.size() <= 64 &&
+        data.regionName is string && data.regionName.size() >= 1 && data.regionName.size() <= 100 &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100 &&
+        data.senderRole in ['CUSTOMER', 'ADMIN'] &&
+        data.messageType in ['TEXT', 'ORDER_RECEIPT', 'TRIP_NOTICE'] &&
+        data.district is string && data.district.size() >= 1 && data.district.size() <= 100 &&
+        (!('customLocation' in data) || (data.customLocation is string && data.customLocation.size() <= 200)) &&
+        data.text is string && data.text.size() >= 1 && data.text.size() <= 4000 &&
+        (!('orderId' in data) || (data.orderId is string && data.orderId.size() <= 128)) &&
+        (!('receiptNumber' in data) || (data.receiptNumber is string && data.receiptNumber.size() <= 40)) &&
+        (!('totalAmount' in data) || (data.totalAmount is int && data.totalAmount >= 0)) &&
+        (!('tripId' in data) || (data.tripId is string && data.tripId.size() <= 128)) &&
+        (!('tripDate' in data) || (data.tripDate is string && data.tripDate.size() <= 40)) &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAdminReceipt(data) {
+      return data.orderId is string && data.orderId.size() >= 1 && data.orderId.size() <= 128 &&
+        data.receiptNumber is string && data.receiptNumber.size() >= 3 && data.receiptNumber.size() <= 40 &&
+        data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.customerName is string && data.customerName.size() >= 1 && data.customerName.size() <= 100 &&
+        data.customerPhone is string && data.customerPhone.size() >= 5 && data.customerPhone.size() <= 30 &&
+        data.customerEmail is string && data.customerEmail.size() >= 3 && data.customerEmail.size() <= 128 &&
+        data.regionId is string && data.regionId.size() >= 1 && data.regionId.size() <= 64 &&
+        data.regionName is string && data.regionName.size() >= 1 && data.regionName.size() <= 100 &&
+        data.district is string && data.district.size() >= 1 && data.district.size() <= 100 &&
+        (!('customLocation' in data) || (data.customLocation is string && data.customLocation.size() <= 200)) &&
+        (!('addressNote' in data) || (data.addressNote is string && data.addressNote.size() <= 300)) &&
+        data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 4000 &&
+        data.totalAmount is int && data.totalAmount >= 0 &&
+        data.totalQuantity is int && data.totalQuantity >= 1 &&
+        data.status in ['PENDING', 'CONFIRMED', 'DISPATCHED', 'DELIVERED', 'CANCELLED'] &&
+        data.viewedByAdmin is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidTrip(data) {
+      return data.regionId is string && data.regionId.size() >= 1 && data.regionId.size() <= 64 &&
+        data.regionName is string && data.regionName.size() >= 1 && data.regionName.size() <= 100 &&
+        data.dispatchDate is string && data.dispatchDate.size() >= 4 && data.dispatchDate.size() <= 40 &&
+        (!('driverName' in data) || (data.driverName is string && data.driverName.size() <= 100)) &&
+        (!('vehicleInfo' in data) || (data.vehicleInfo is string && data.vehicleInfo.size() <= 100)) &&
+        data.orderIds is list && data.orderIds.size() >= 1 && data.orderIds.size() <= 100 && data.orderIds[0] is string &&
+        data.orderCount is int && data.orderCount >= 1 && data.orderCount <= 100 &&
+        data.totalAmount is int && data.totalAmount >= 0 &&
+        data.manifestSummary is string && data.manifestSummary.size() >= 1 && data.manifestSummary.size() <= 6000 &&
+        data.status in ['PLANNED', 'IN_TRANSIT', 'COMPLETED'] &&
+        (!('serverSynced' in data) || data.serverSynced is bool) &&
+        data.createdBy is string && data.createdBy.size() >= 1 && data.createdBy.size() <= 128 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminEmail(data) {
+      return isValidEmailId(data.email) &&
+        data.addedBy is string && data.addedBy.size() >= 1 && data.addedBy.size() <= 128 &&
+        (!('displayName' in data) || (data.displayName is string && data.displayName.size() <= 100)) &&
+        data.roleLabel is string && data.roleLabel.size() >= 1 && data.roleLabel.size() <= 60 &&
+        data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidAppSettings(data) {
+      return data.serverBaseUrl is string && data.serverBaseUrl.size() >= 1 && data.serverBaseUrl.size() <= 300 &&
+        data.localServerUrl is string && data.localServerUrl.size() >= 1 && data.localServerUrl.size() <= 300 &&
+        data.useLocalServer is bool &&
+        data.telegramBotToken is string && data.telegramBotToken.size() <= 200 &&
+        data.telegramDefaultChatId is string && data.telegramDefaultChatId.size() <= 64 &&
+        data.telegramRegionChatIds is map &&
+        data.autoSyncToServer is bool &&
+        data.updatedBy is string && data.updatedBy.size() >= 1 && data.updatedBy.size() <= 128 &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(userId) &&
+        request.auth.uid == userId &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll(['userId', 'displayName', 'email', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'phone', 'defaultRegionId', 'defaultDistrict', 'defaultAddress', 'createdAt', 'updatedAt']) &&
+        isValidUserProfile(incoming());
+      allow update: if isSignedIn() && isValidId(userId) &&
+        request.auth.uid == userId &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'photoUrl', 'phone', 'defaultRegionId', 'defaultDistrict', 'defaultAddress', 'updatedAt']);
+      allow delete: if isSignedIn() && isValidId(userId) && (request.auth.uid == userId || isAdmin());
+    }
+
+    match /products/{productId} {
+      allow get: if isSignedIn() && isValidId(productId);
+      allow list: if isSignedIn() && resource.data.category in ['PROFILE', 'ACCESSORY'];
+      allow create: if isAdmin() && isValidId(productId) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().keys().hasAll(['name', 'category', 'subCategory', 'sku', 'unit', 'priceUzs', 'specs', 'description', 'imageKey', 'inStock', 'sortOrder', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['name', 'category', 'subCategory', 'sku', 'unit', 'priceUzs', 'specs', 'description', 'imageKey', 'imageUrl', 'inStock', 'sortOrder', 'createdBy', 'createdAt', 'updatedAt']) &&
+        isValidProduct(incoming());
+      allow update: if isAdmin() && isValidId(productId) &&
+        isValidProduct(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['name', 'category', 'subCategory', 'sku', 'unit', 'priceUzs', 'specs', 'description', 'imageKey', 'imageUrl', 'inStock', 'sortOrder', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(productId);
+    }
+
+    match /orders/{orderId} {
+      allow get: if isSignedIn() && isValidId(orderId) && (existing().userId == request.auth.uid || isAdmin());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isAdmin());
+      allow create: if isSignedIn() && isValidId(orderId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().status == 'PENDING' &&
+        incoming().keys().hasAll(['userId', 'receiptNumber', 'customerName', 'customerPhone', 'customerEmail', 'regionId', 'regionName', 'district', 'itemsSummary', 'items', 'totalAmount', 'totalQuantity', 'status', 'serverSynced', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'receiptNumber', 'customerName', 'customerPhone', 'customerEmail', 'regionId', 'regionName', 'district', 'customLocation', 'addressNote', 'itemsSummary', 'items', 'totalAmount', 'totalQuantity', 'status', 'tripId', 'tripDate', 'adminNote', 'serverSynced', 'createdAt', 'updatedAt']) &&
+        isValidOrder(incoming());
+      allow update: if isSignedIn() && isValidId(orderId) &&
+        isValidOrder(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().receiptNumber == existing().receiptNumber &&
+        (
+          (isAdmin() && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'tripId', 'tripDate', 'adminNote', 'serverSynced', 'updatedAt'])) ||
+          (existing().userId == request.auth.uid && existing().status == 'PENDING' && incoming().status == 'CANCELLED' && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+          (existing().userId == request.auth.uid && incoming().diff(existing()).affectedKeys().hasOnly(['serverSynced', 'updatedAt']))
+        );
+      allow delete: if isAdmin() && isValidId(orderId);
+    }
+
+    match /region_chats/{regionId}/messages/{messageId} {
+      allow get: if isSignedIn() && isValidId(regionId) && isValidId(messageId);
+      allow list: if isSignedIn() && isValidId(regionId) && resource.data.regionId == regionId;
+      allow create: if isSignedIn() && isValidId(regionId) && isValidId(messageId) &&
+        incoming().regionId == regionId &&
+        incoming().userId == request.auth.uid &&
+        (incoming().senderRole == 'CUSTOMER' || isAdmin()) &&
+        (incoming().messageType != 'TRIP_NOTICE' || isAdmin()) &&
+        incoming().keys().hasAll(['regionId', 'regionName', 'userId', 'senderName', 'senderRole', 'messageType', 'district', 'text', 'createdAt']) &&
+        incoming().keys().hasOnly(['regionId', 'regionName', 'userId', 'senderName', 'senderRole', 'messageType', 'district', 'text', 'customLocation', 'orderId', 'receiptNumber', 'totalAmount', 'tripId', 'tripDate', 'createdAt']) &&
+        isValidRegionMessage(incoming());
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(regionId) && isValidId(messageId) && (existing().userId == request.auth.uid || isAdmin());
+    }
+
+    match /admin_receipts/{receiptId} {
+      allow get: if isSignedIn() && isValidId(receiptId) && (isAdmin() || existing().userId == request.auth.uid);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+      allow create: if isSignedIn() && isValidId(receiptId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().viewedByAdmin == false &&
+        incoming().status == 'PENDING' &&
+        incoming().keys().hasAll(['orderId', 'receiptNumber', 'userId', 'customerName', 'customerPhone', 'customerEmail', 'regionId', 'regionName', 'district', 'itemsSummary', 'totalAmount', 'totalQuantity', 'status', 'viewedByAdmin', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['orderId', 'receiptNumber', 'userId', 'customerName', 'customerPhone', 'customerEmail', 'regionId', 'regionName', 'district', 'customLocation', 'addressNote', 'itemsSummary', 'totalAmount', 'totalQuantity', 'status', 'viewedByAdmin', 'createdAt', 'updatedAt']) &&
+        isValidAdminReceipt(incoming());
+      allow update: if isAdmin() && isValidId(receiptId) &&
+        isValidAdminReceipt(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['status', 'viewedByAdmin', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(receiptId);
+    }
+
+    match /trips/{tripId} {
+      allow get, list: if isAdmin();
+      allow create: if isAdmin() && isValidId(tripId) &&
+        incoming().createdBy == request.auth.uid &&
+        incoming().keys().hasAll(['regionId', 'regionName', 'dispatchDate', 'orderIds', 'orderCount', 'totalAmount', 'manifestSummary', 'status', 'createdBy', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['regionId', 'regionName', 'dispatchDate', 'driverName', 'vehicleInfo', 'orderIds', 'orderCount', 'totalAmount', 'manifestSummary', 'status', 'serverSynced', 'createdBy', 'createdAt', 'updatedAt']) &&
+        isValidTrip(incoming());
+      allow update: if isAdmin() && isValidId(tripId) &&
+        isValidTrip(incoming()) &&
+        incoming().createdBy == existing().createdBy &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['dispatchDate', 'driverName', 'vehicleInfo', 'status', 'serverSynced', 'updatedAt']);
+      allow delete: if isAdmin() && isValidId(tripId);
+    }
+
+    match /admin_emails/{emailId} {
+      allow get: if isSignedIn() && isValidEmailId(emailId) &&
+        (isSuperAdmin() || (request.auth.token.email_verified == true && request.auth.token.email == emailId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isSuperAdmin() && isValidEmailId(emailId) &&
+        incoming().email == emailId &&
+        incoming().addedBy == request.auth.uid &&
+        incoming().keys().hasAll(['email', 'addedBy', 'roleLabel', 'createdAt']) &&
+        incoming().keys().hasOnly(['email', 'addedBy', 'displayName', 'roleLabel', 'createdAt']) &&
+        isValidAdminEmail(incoming());
+      allow update: if false;
+      allow delete: if isSuperAdmin() && isValidEmailId(emailId) && emailId != 'zowox38@gmail.com';
+    }
+
+    match /app_settings/{settingId} {
+      allow get, list: if isAdmin();
+      allow create, update: if isAdmin() && isValidId(settingId) &&
+        incoming().updatedBy == request.auth.uid &&
+        incoming().keys().hasAll(['serverBaseUrl', 'localServerUrl', 'useLocalServer', 'telegramBotToken', 'telegramDefaultChatId', 'telegramRegionChatIds', 'autoSyncToServer', 'updatedBy', 'updatedAt']) &&
+        incoming().keys().hasOnly(['serverBaseUrl', 'localServerUrl', 'useLocalServer', 'telegramBotToken', 'telegramDefaultChatId', 'telegramRegionChatIds', 'autoSyncToServer', 'updatedBy', 'updatedAt']) &&
+        isValidAppSettings(incoming());
+      allow delete: if isSuperAdmin() && isValidId(settingId);
+    }
+  }
+}

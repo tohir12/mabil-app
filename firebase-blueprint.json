@@ -1,0 +1,209 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated customer or admin profile with default region and delivery address",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "displayName": { "type": "string" },
+        "email": { "type": "string" },
+        "photoUrl": { "type": "string" },
+        "phone": { "type": "string" },
+        "defaultRegionId": { "type": "string" },
+        "defaultDistrict": { "type": "string" },
+        "defaultAddress": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "displayName", "email", "createdAt", "updatedAt"]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Window/door profile or hardware accessory in the Chirchiq Profil catalog",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "category": { "type": "string", "enum": ["PROFILE", "ACCESSORY"] },
+        "subCategory": { "type": "string" },
+        "sku": { "type": "string" },
+        "unit": { "type": "string" },
+        "priceUzs": { "type": "integer" },
+        "specs": { "type": "string" },
+        "description": { "type": "string" },
+        "imageKey": { "type": "string" },
+        "imageUrl": { "type": "string" },
+        "inStock": { "type": "boolean" },
+        "sortOrder": { "type": "integer" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["name", "category", "subCategory", "sku", "unit", "priceUzs", "specs", "description", "imageKey", "inStock", "sortOrder", "createdBy", "createdAt", "updatedAt"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer regional order with line items, location, and dispatch batch status",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "receiptNumber": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "customerEmail": { "type": "string" },
+        "regionId": { "type": "string" },
+        "regionName": { "type": "string" },
+        "district": { "type": "string" },
+        "customLocation": { "type": "string" },
+        "addressNote": { "type": "string" },
+        "itemsSummary": { "type": "string" },
+        "items": { "type": "array" },
+        "totalAmount": { "type": "integer" },
+        "totalQuantity": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING", "CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED"] },
+        "tripId": { "type": "string" },
+        "tripDate": { "type": "string" },
+        "adminNote": { "type": "string" },
+        "serverSynced": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["userId", "receiptNumber", "customerName", "customerPhone", "customerEmail", "regionId", "regionName", "district", "itemsSummary", "items", "totalAmount", "totalQuantity", "status", "serverSynced", "createdAt", "updatedAt"]
+    },
+    "RegionChatMessage": {
+      "title": "RegionChatMessage",
+      "description": "Message or automated order receipt inside a regional Uzbekistan chat channel",
+      "type": "object",
+      "properties": {
+        "regionId": { "type": "string" },
+        "regionName": { "type": "string" },
+        "userId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRole": { "type": "string", "enum": ["CUSTOMER", "ADMIN"] },
+        "messageType": { "type": "string", "enum": ["TEXT", "ORDER_RECEIPT", "TRIP_NOTICE"] },
+        "district": { "type": "string" },
+        "customLocation": { "type": "string" },
+        "text": { "type": "string" },
+        "orderId": { "type": "string" },
+        "receiptNumber": { "type": "string" },
+        "totalAmount": { "type": "integer" },
+        "tripId": { "type": "string" },
+        "tripDate": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["regionId", "regionName", "userId", "senderName", "senderRole", "messageType", "district", "text", "createdAt"]
+    },
+    "AdminReceipt": {
+      "title": "AdminReceipt",
+      "description": "Full customer order receipt forwarded directly to the admin profile inbox",
+      "type": "object",
+      "properties": {
+        "orderId": { "type": "string" },
+        "receiptNumber": { "type": "string" },
+        "userId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "customerEmail": { "type": "string" },
+        "regionId": { "type": "string" },
+        "regionName": { "type": "string" },
+        "district": { "type": "string" },
+        "customLocation": { "type": "string" },
+        "addressNote": { "type": "string" },
+        "itemsSummary": { "type": "string" },
+        "totalAmount": { "type": "integer" },
+        "totalQuantity": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING", "CONFIRMED", "DISPATCHED", "DELIVERED", "CANCELLED"] },
+        "viewedByAdmin": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["orderId", "receiptNumber", "userId", "customerName", "customerPhone", "customerEmail", "regionId", "regionName", "district", "itemsSummary", "totalAmount", "totalQuantity", "status", "viewedByAdmin", "createdAt", "updatedAt"]
+    },
+    "TripBatch": {
+      "title": "TripBatch",
+      "description": "Single-day consolidated regional delivery trip combining multiple customer orders",
+      "type": "object",
+      "properties": {
+        "regionId": { "type": "string" },
+        "regionName": { "type": "string" },
+        "dispatchDate": { "type": "string" },
+        "driverName": { "type": "string" },
+        "vehicleInfo": { "type": "string" },
+        "orderIds": { "type": "array" },
+        "orderCount": { "type": "integer" },
+        "totalAmount": { "type": "integer" },
+        "manifestSummary": { "type": "string" },
+        "status": { "type": "string", "enum": ["PLANNED", "IN_TRANSIT", "COMPLETED"] },
+        "serverSynced": { "type": "boolean" },
+        "createdBy": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["regionId", "regionName", "dispatchDate", "orderIds", "orderCount", "totalAmount", "manifestSummary", "status", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AdminEmail": {
+      "title": "AdminEmail",
+      "description": "Appointed administrator email record managed by super admin zowox38@gmail.com",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string" },
+        "addedBy": { "type": "string" },
+        "displayName": { "type": "string" },
+        "roleLabel": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["email", "addedBy", "roleLabel", "createdAt"]
+    },
+    "AppSettings": {
+      "title": "AppSettings",
+      "description": "Admin-only Debian server and Telegram bot configuration",
+      "type": "object",
+      "properties": {
+        "serverBaseUrl": { "type": "string" },
+        "localServerUrl": { "type": "string" },
+        "useLocalServer": { "type": "boolean" },
+        "telegramBotToken": { "type": "string" },
+        "telegramDefaultChatId": { "type": "string" },
+        "telegramRegionChatIds": { "type": "object" },
+        "autoSyncToServer": { "type": "boolean" },
+        "updatedBy": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "FieldValue.serverTimestamp()" }
+      },
+      "required": ["serverBaseUrl", "localServerUrl", "useLocalServer", "telegramBotToken", "telegramDefaultChatId", "telegramRegionChatIds", "autoSyncToServer", "updatedBy", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles scoped to owner or admins"
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Profiles and accessories product catalog"
+    },
+    "/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/Order" },
+      "description": "Customer regional orders"
+    },
+    "/region_chats/{regionId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/RegionChatMessage" },
+      "description": "Per-region order and logistics chat rooms"
+    },
+    "/admin_receipts/{receiptId}": {
+      "schema": { "$ref": "#/entities/AdminReceipt" },
+      "description": "Receipts delivered to admin profile inbox"
+    },
+    "/trips/{tripId}": {
+      "schema": { "$ref": "#/entities/TripBatch" },
+      "description": "Consolidated regional delivery trips"
+    },
+    "/admin_emails/{emailId}": {
+      "schema": { "$ref": "#/entities/AdminEmail" },
+      "description": "Appointed admin allowlist managed by super admin"
+    },
+    "/app_settings/{settingId}": {
+      "schema": { "$ref": "#/entities/AppSettings" },
+      "description": "Admin-only Debian server and Telegram settings"
+    }
+  }
+}

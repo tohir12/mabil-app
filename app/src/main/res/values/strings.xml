@@ -1,0 +1,8 @@
+<resources>
+    <string name="app_name">Chirchiq Profil</string>
+    <string name="nav_catalog">Katalog</string>
+    <string name="nav_chat">Viloyat chati</string>
+    <string name="nav_profile">Profil</string>
+    <string name="sign_in_google">Google orqali kirish</string>
+    <string name="admin_panel_title">Admin Boshqaruvi</string>
+</resources>
